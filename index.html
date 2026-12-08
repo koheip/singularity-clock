@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>シンギュラリティ時計</title>
+<meta name="claude:search" content="世界終末時計（ドゥームズデイ・クロック）になぞらえた「シンギュラリティ時計」。AIの進歩を6つの指標で評価し、技術的特異点を真夜中0時として残り時間を時計の針で示す。スライダーで指標を動かすと針と残り時間がその場で変わり、過去の主な出来事ごとの針の推移もグラフで見られる。深い群青の夜空に白い文字盤と赤い真夜中の区間を描いたデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Red+Hat+Display:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かで少し不穏。報道機関の声明のように落ち着いて、数字は大きく。
+   IDEA: 世界終末時計の声明ページ。真夜中＝シンギュラリティ。
+   PICTURE: 大きな白い文字盤。11時45分〜0時の区間だけ赤く塗り、針がそこへ迫る。
+   COLOUR and TYPE: 深い群青の夜空＋白＋警告の朱赤。Zen Kaku Gothic New と数字は Red Hat Display。
+   LAYOUT: 1画面目に時計と残り時間、次に指標スライダー、推移グラフ、指標の解説。 */
+:root{color-scheme:dark;--bg:#0a1238;--deep:#060b26;--ink:#f3f4fb;--mute:#a9b0d6;--line:#26306a;--red:#ff4a3d;--face:#f6f4ee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:900;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+.num{font-family:"Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 70% 30%,#16217a 0%,var(--bg) 55%,var(--deep) 100%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,52px)}
+.lead{color:var(--mute);max-width:34em;margin:14px 0 26px}
+.remain{font-size:clamp(56px,9vw,104px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.remain small{font-size:.32em;font-weight:500;margin-left:.15em;letter-spacing:0}
+.pre{font-weight:700;font-size:17px;margin-bottom:6px}
+.state{display:inline-block;margin-top:16px;padding:6px 14px;border-radius:99px;background:var(--red);color:#fff;font-weight:700;font-size:15px}
+.clock{aspect-ratio:1;width:100%;max-width:560px;justify-self:center}
+.clock svg{width:100%;height:100%;display:block}
+.hand{transition:transform 1.6s cubic-bezier(.2,.8,.2,1);transform-origin:200px 200px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.clock{order:-1;max-width:420px}}
+</style>
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>シンギュラリティ時計</h1>
+      <p class="lead">真夜中0時は、AIが人間の知性を超え、自らを改良し続ける「技術的特異点」。AIの進み具合を6つの指標で測り、そこまでの残り時間を針で示します。</p>
+      <div class="pre">真夜中まで</div>
+      <div class="remain num" id="remain">–</div>
+      <div class="note num" id="clocktime" style="margin-top:8px">–</div>
+      <span class="state" id="state">–</span>
+      <p class="note" id="upd" style="margin-top:14px;max-width:34em"></p>
+    </div>
+    <div class="clock">
+      <svg viewBox="0 0 400 400" role="img" aria-label="シンギュラリティ時計の文字盤">
+        <defs>
+          <radialGradient id="fg" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e0d6"/></radialGradient>
+          <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".45"/></filter>
+        </defs>
+        <circle cx="200" cy="200" r="186" fill="url(#fg)" filter="url(#sh)"/>
+        <circle cx="200" cy="200" r="186" fill="none" stroke="#c9c4b5" stroke-width="2"/>
+        <path id="zone" fill="#ff4a3d" opacity=".9"/>
+        <g id="ticks"></g>
+        <text x="200" y="74" text-anchor="middle" font-family="Red Hat Display" font-weight="800" font-size="30" fill="#0a1238">12</text>
+        <text x="200" y="262" text-anchor="middle" font-family="Zen Kaku Gothic New" font-weight="700" font-size="13" fill="#6a6f8f" letter-spacing="2">SINGULARITY</text>
+        <g class="hand" id="hh"><rect x="194" y="98" width="12" height="114" rx="6" fill="#0a1238"/></g>
+        <g class="hand" id="mh"><rect x="197" y="40" width="6" height="172" rx="3" fill="#0a1238"/><rect x="197" y="40" width="6" height="34" rx="3" fill="#ff4a3d"/></g>
+        <circle cx="200" cy="200" r="11" fill="#0a1238"/><circle cx="200" cy="200" r="4" fill="#ff4a3d"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<style>
+.panel{background:var(--deep)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 40px;margin-top:22px}
+.row label{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.row label .num{color:var(--red);font-size:18px}
+.row p{margin:2px 0 6px;font-size:14px;color:var(--mute)}
+.row .why{margin:0;font-size:13px;color:#d6d9ef;border-left:2px solid var(--red);padding-left:8px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btns button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#121b50;color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.btns button:hover{border-color:var(--mute)}
+.btns button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+</style>
+<section class="band panel">
+  <div class="wrap">
+    <h2>針を動かす6つの指標</h2>
+    <p class="note">初期値は、AIの最新動向をもとに定期的に自動で見直される独自の試算です。スライダーで自分の見立てに変えることもでき、次の自動更新でその時点の試算に戻ります。</p>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns">
+      <button type="button" data-p="now">いまの試算に戻す</button>
+      <button type="button" data-p="opt">楽観派（加速）</button>
+      <button type="button" data-p="cau">慎重派（懐疑）</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.hist .fig{min-height:320px;margin-top:18px}
+</style>
+<section class="band hist">
+  <div class="wrap">
+    <h2>針はここまで進んできた</h2>
+    <p class="note">主な出来事のたびに針を動かしたとした場合の推移と、自動更新ごとの記録（独自の試算・縦軸は真夜中までの残り分）。</p>
+    <ul class="note" id="log" style="padding-left:1.2em;margin:16px 0 0"></ul>
+    <div class="fig"><svg id="chart" aria-label="残り時間の推移グラフ"></svg></div>
+  </div>
+</section>
+
+<style>
+.about{background:var(--deep)}
+.about ul{padding-left:1.2em;max-width:70ch}
+.about li{margin:6px 0}
+</style>
+<section class="band about">
+  <div class="wrap">
+    <h2>計算のしかた</h2>
+    <ul>
+      <li>各指標を0〜100で評価し、重みをかけて合計した「到達度」を出します。重みが一番大きいのは、真夜中の条件そのものである「自己改善」です。</li>
+      <li>残り時間 ＝ 15分 ×（1 − 到達度）²。到達度が上がるほど、針は真夜中に近づくほど速く進みます。</li>
+      <li>世界終末時計と同じく、これは予言ではなく「いまの状況をどう見るか」を形にした警鐘です。数値はご自身の見立てで自由に変えてください（変更はこのブラウザに保存されます）。</li>
+      <li>針の自動更新：定期的にAIの最新ニュースや発表を調べ、6つの指標を見直して書き換えます。1回の更新で各指標が動くのは最大±5までにして、話題性だけで針が大きく振れないようにしています。</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+(async()=>{
+const IND=[
+ {k:'reason',n:'推論・知能',d:'数学・科学・コーディングなどの難問をどこまで解けるか',w:.20},
+ {k:'agent',n:'自律エージェント',d:'長い作業を人の手を借りずにやり遂げる力',w:.20},
+ {k:'self',n:'自己改善',d:'AIがAI研究そのものを進め、次のAIを作れるか',w:.25},
+ {k:'compute',n:'計算資源',d:'データセンター・電力・半導体の拡大ペース',w:.15},
+ {k:'phys',n:'フィジカルAI',d:'ロボットとして現実世界で動き、学べるか',w:.10},
+ {k:'society',n:'社会実装',d:'仕事や生活にどれだけ深く組み込まれたか',w:.10}];
+const PRE={now:{reason:78,agent:62,self:35,compute:70,phys:30,society:50},
+ opt:{reason:90,agent:80,self:60,compute:85,phys:45,society:65},
+ cau:{reason:60,agent:40,self:15,compute:55,phys:15,society:35}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null;
+try{const r=await fetch('data.json',{cache:'no-store'});if(r.ok)D=await r.json()}catch(e){}
+if(D&&D.values)IND.forEach(i=>{const x=+D.values[i.k];if(x>=0&&x<=100)PRE.now[i.k]=x});
+const base=D&&D.updated?String(D.updated):'';
+const KEY='sgclock-v2';
+let v={...PRE.now};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.base===base&&s.v)IND.forEach(i=>{if(typeof s.v[i.k]==='number')v[i.k]=s.v[i.k]})}catch(e){}
+const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?`${+m[1]}年${+m[2]}月${+m[3]}日`:''};
+document.getElementById('upd').textContent=base?`最終自動更新：${fmtD(base)}${D.summary?'。'+D.summary:''}`:'';
+
+const ctl=document.getElementById('ctl');
+ctl.innerHTML=IND.map(i=>`<div class="row"><label for="r-${i.k}">${i.n}<span class="num" id="o-${i.k}"></span></label><p>${i.d}（重み ${Math.round(i.w*100)}%）</p><input type="range" id="r-${i.k}" min="0" max="100" step="1">${D&&D.reasons&&D.reasons[i.k]?`<p class="why">${esc(D.reasons[i.k])}</p>`:''}</div>`).join('');
+
+const remainSec=o=>{const p=IND.reduce((a,i)=>a+i.w*o[i.k]/100,0);return Math.max(0,Math.round(900*(1-p)**2))};
+
+// 文字盤の目盛りと赤い区間
+const ns='http://www.w3.org/2000/svg';
+const tk=document.getElementById('ticks');
+let t='';
+for(let m=0;m<60;m++){const a=m*6*Math.PI/180,big=m%5===0,r1=big?160:168,r2=178;
+ t+=`<line x1="${200+r1*Math.sin(a)}" y1="${200-r1*Math.cos(a)}" x2="${200+r2*Math.sin(a)}" y2="${200-r2*Math.cos(a)}" stroke="#0a1238" stroke-width="${big?4:1.6}" stroke-linecap="round"/>`}
+tk.innerHTML=t;
+const arc=(deg)=>{const a=deg*Math.PI/180;return [200+180*Math.sin(a),200-180*Math.cos(a)]};
+const [zx,zy]=arc(270);
+document.getElementById('zone').setAttribute('d',`M200 200 L${zx} ${zy} A180 180 0 0 1 200 20 Z`);
+document.getElementById('zone').setAttribute('opacity','.16');
+
+const pad=n=>String(n).padStart(2,'0');
+function render(){
+ IND.forEach(i=>{document.getElementById('r-'+i.k).value=v[i.k];document.getElementById('o-'+i.k).textContent=v[i.k]});
+ const s=remainSec(v),mm=Math.floor(s/60),ss=s%60;
+ const R=document.getElementById('remain');
+ R.innerHTML=s===0?'到達':`${mm}<small>分</small>${pad(ss)}<small>秒</small>`;
+ const at=3600-s,cm=Math.floor(at/60)%60,cs=at%60;
+ document.getElementById('clocktime').textContent=s===0?'午前0時00分00秒':`午後11時${pad(cm)}分${pad(cs)}秒`;
+ document.getElementById('state').textContent=s===0?'シンギュラリティ到達':s>600?'まだ遠い':s>300?'接近中':s>60?'目前に迫る':'臨界点';
+ const minutes=s===0?60:cm+cs/60;
+ document.getElementById('mh').style.transform=`rotate(${minutes*6}deg)`;
+ document.getElementById('hh').style.transform=`rotate(${(s===0?12:11+minutes/60)*30}deg)`;
+ try{localStorage.setItem(KEY,JSON.stringify({base,v}))}catch(e){}
+}
+IND.forEach(i=>document.getElementById('r-'+i.k).addEventListener('input',e=>{v[i.k]=+e.target.value;render()}));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{v={...PRE[b.dataset.p]};render()}));
+// 読み込み時に針が12時から回り込む
+document.getElementById('mh').style.transform='rotate(0deg)';
+document.getElementById('hh').style.transform='rotate(0deg)';
+requestAnimationFrame(()=>requestAnimationFrame(render));
+
+// 推移グラフ
+const MS=[[2012,720,'AlexNet','画像認識の深層学習が躍進'],[2016,600,'AlphaGo','囲碁で世界トップ棋士に勝利'],[2017,540,'Transformer','現在のLLMの土台'],[2020,420,'GPT-3','大規模言語モデルの衝撃'],[2022,300,'ChatGPT','生成AIが一般に普及'],[2024,230,'推論モデル','考えてから答えるAI']].map(h=>({t:h[0],s:h[1],lab:h[2],yr:String(h[0]),note:h[3]}));
+const toT=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?+m[1]+(+m[2]-1)/12+(+m[3]-1)/365:null};
+const AU=(D&&Array.isArray(D.history)?D.history:[]).map(h=>({t:toT(h.date),s:Math.max(0,Math.min(900,+h.sec||0)),date:h.date,note:h.note,auto:1})).filter(h=>h.t!==null).sort((a,b)=>a.t-b.t);
+if(!AU.length)AU.push({t:2026.9,s:remainSec(PRE.now),date:'',note:'',auto:1});
+const lastA=AU[AU.length-1];lastA.lab='いま';lastA.yr=lastA.date?lastA.date.slice(0,7).replace('-','.'):'2026';
+const H=MS.concat(AU),t1=Math.max(2026.95,lastA.t+.05);
+document.getElementById('log').innerHTML=AU.filter(h=>h.date).slice(-8).reverse().map(h=>`<li><span class="num">${esc(fmtD(h.date))}</span>　残り${Math.floor(h.s/60)}分${pad(h.s%60)}秒　${esc(h.note)}</li>`).join('');
+const svg=document.getElementById('chart');
+const draw=()=>{const W=svg.clientWidth,Hh=svg.clientHeight;if(!W)return;
+ const sm=W<520,L=sm?34:48,Rr=sm?14:28,T=34,B=36;
+ const x=t=>L+(t-2012)/(t1-2012)*(W-L-Rr),y=s=>T+(1-s/900)*(Hh-T-B);
+ let g='';
+ [0,5,10,15].forEach(m=>{const yy=y(m*60);g+=`<line x1="${L}" x2="${W-Rr}" y1="${yy}" y2="${yy}" stroke="#26306a"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#a9b0d6" font-size="12">${m}分</text>`});
+ g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(0)}" y2="${y(0)}" stroke="#ff4a3d" stroke-width="2"/><text x="${W-Rr}" y="${y(0)+20}" text-anchor="end" fill="#ff4a3d" font-size="12" font-weight="700">真夜中</text>`;
+ g+=`<polyline fill="none" stroke="#f3f4fb" stroke-width="2.5" points="${H.map(h=>x(h.t)+','+y(h.s)).join(' ')}"/>`;
+ H.forEach((h,i)=>{const cx=x(h.t),cy=y(h.s),last=i===H.length-1;
+  if(h.auto&&!last){g+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#a9b0d6"><title>${esc(fmtD(h.date))}：${esc(h.note)}</title></circle>`;return}
+  const up=i%2===0;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${last?7:5}" fill="${last?'#ff4a3d':'#f3f4fb'}" stroke="#0a1238" stroke-width="2"><title>${esc(h.yr)} ${esc(h.lab)}：${esc(h.note)}</title></circle>`;
+  const anc=i===0?'start':last?'end':'middle',ty=up?cy-14:cy+22;
+  g+=`<text x="${cx}" y="${ty}" text-anchor="${anc}" fill="#f3f4fb" font-size="${sm?11:13}" font-weight="700">${esc(sm?h.yr:h.lab)}</text>`;
+  if(!sm)g+=`<text x="${cx}" y="${ty+(up?-16:16)}" text-anchor="${anc}" fill="#a9b0d6" font-size="12">${esc(h.yr)}</text>`});
+ svg.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+})();
+</script>
+</body>
+</html>

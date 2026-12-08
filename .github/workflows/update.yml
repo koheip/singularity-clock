@@ -1,0 +1,41 @@
+name: シンギュラリティ時計の針を更新
+
+on:
+  schedule:
+    - cron: "47 11 * * *"   # 毎日 20:47（日本時間）
+  workflow_dispatch:         # Actions 画面から手動でも実行できる
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-clock
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gemini で針を見直す
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python scripts/update.py
+
+      - name: 変更をコミット
+        run: |
+          if git diff --quiet data.json; then
+            echo "変更なし"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "針を自動更新 $(TZ=Asia/Tokyo date +%Y-%m-%d)"
+          git push
