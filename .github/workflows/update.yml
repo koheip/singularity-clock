@@ -1,8 +1,9 @@
 name: シンギュラリティ時計の針を更新
 
 on:
-  schedule:
-    - cron: "47 11 * * *"   # 毎日 20:47（日本時間）
+  # 停止中（再開するときは次の2行の # を外す）
+  # schedule:
+  #   - cron: "47 11 * * *"   # 毎日 20:47（日本時間）
   workflow_dispatch:         # Actions 画面から手動でも実行できる
 
 permissions:
